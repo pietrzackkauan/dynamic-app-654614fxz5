@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicação Dinâmica</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+            transition: background-color 0.5s;
+        }
+        .dark {
+            background-color: #1f2937;
+            color: #f9fafb;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const ProductList = ({ products, addToCart }) => {
+            const [searchTerm, setSearchTerm] = React.useState('');
+            const filteredProducts = products.filter(product => product.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+            return (
+                <div className="p-6">
+                    <input
+                        type="text"
+                        placeholder="Buscar produtos..."
+                        className="border border-gray-300 p-2 rounded-md mb-4"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredProducts.map(product => (
+                            <div key={product.id} className="border rounded-2xl p-4 shadow-md">
+                                <h3 className="font-bold">{product.name}</h3>
+                                <p>Preço: R${product.price.toFixed(2)}</p>
+                                <button 
+                                    className="mt-2 bg-blue-500 text-white rounded-md py-1 px-2" 
+                                    onClick={() => addToCart(product)}>
+                                    Adicionar ao Carrinho
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const Cart = ({ cartItems, removeFromCart }) => {
+            const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
+
+            return (
+                <div className="fixed right-4 top-20 bg-white border rounded-2xl shadow-lg p-4">
+                    <h2 className="font-bold">Carrinho</h2>
+                    {cartItems.map(item => (
+                        <div key={item.id} className="flex justify-between items-center">
+                            <span>{item.name} - R${item.price.toFixed(2)}</span>
+                            <button className="text-red-500" onClick={() => removeFromCart(item.id)}>Remover</button>
+                        </div>
+                    ))}
+                    <div className="mt-2 font-bold">Subtotal: R${subtotal.toFixed(2)}</div>
+                    <button 
+                        className="mt-2 bg-green-500 text-white rounded-md py-1 px-2"
+                        onClick={() => {
+                            const message = `Pedido: ${cartItems.map(item => item.name).join(', ')} - Total: R$${subtotal.toFixed(2)}`;
+                            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+                            window.open(whatsappUrl, '_blank');
+                            confetti();
+                        }}>
+                        Finalizar Pedido via WhatsApp
+                    </button>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [cart, setCart] = React.useState(() => JSON.parse(localStorage.getItem('cart')) || []);
+            const products = [
+                { id: 1, name: 'Produto A', price: 50 },
+                { id: 2, name: 'Produto B', price: 30 },
+                { id: 3, name: 'Produto C', price: 20 },
+            ];
+
+            const addToCart = (product) => {
+                setCart([...cart, product]);
+                localStorage.setItem('cart', JSON.stringify([...cart, product]));
+                alert("Item adicionado ao carrinho!");
+            };
+
+            const removeFromCart = (id) => {
+                const updatedCart = cart.filter(item => item.id !== id);
+                setCart(updatedCart);
+                localStorage.setItem('cart', JSON.stringify(updatedCart));
+            };
+
+            React.useEffect(() => {
+                const handleStorageChange = () => {
+                    setCart(JSON.parse(localStorage.getItem('cart')) || []);
+                };
+                window.addEventListener('storage', handleStorageChange);
+                return () => {
+                    window.removeEventListener('storage', handleStorageChange);
+                };
+            }, []);
+
+            return (
+                <div>
+                    <h1 className="text-center text-3xl font-semibold">Loja Virtual</h1>
+                    <ProductList products={products} addToCart={addToCart} />
+                    <Cart cartItems={cart} removeFromCart={removeFromCart} />
+                </div>
+            );
+        };
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
